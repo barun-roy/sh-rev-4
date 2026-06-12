@@ -7,6 +7,8 @@ import {
 import { productData, shoppingCartData } from "./data/data";
 import { useState } from "react";
 
+const BASE_SHIPPING = 20;
+
 export default function App() {
   const [products, setProducts] = useState(productData);
   const [shoppingCart, setShoppingCart] = useState(shoppingCartData);
@@ -44,14 +46,14 @@ export default function App() {
         (acc, item) => acc + item.price * item.quantity,
         0,
       );
-
-      const shipping = currentCart.shipping;
+      const shipping = updatedItems.length > 0 ? BASE_SHIPPING : 0;
       const tax = (subtotal * currentCart.taxPercent) / 100;
       const total = subtotal + shipping + tax;
 
       return {
         ...currentCart,
         items: updatedItems,
+        shipping,
         subtotal,
         tax,
         total,
@@ -67,20 +69,47 @@ export default function App() {
             ? { ...item, quantity: item.quantity - 1 }
             : item,
         )
-        .filter((item) => item.quantity !== 0);
+        .filter((item) => item.quantity > 0);
 
       const subtotal = updatedItems.reduce(
         (acc, curr) => acc + curr.price * curr.quantity,
         0,
       );
 
-      const shipping = currentCart.shipping;
+      const shipping = updatedItems.length > 0 ? BASE_SHIPPING : 0;
       const tax = (subtotal * currentCart.taxPercent) / 100;
       const total = subtotal + shipping + tax;
 
       return {
         ...currentCart,
         items: updatedItems,
+        shipping,
+        subtotal,
+        tax,
+        total,
+      };
+    });
+  }
+
+  function handleDeleteCartItem(product) {
+    setShoppingCart((currentCart) => {
+      let updatedItems = currentCart.items.filter(
+        (item) => item.productId !== product.id,
+      );
+
+      let subtotal = updatedItems.reduce(
+        (acc, curr) => acc + curr.price * curr.quantity,
+        0,
+      );
+
+      const shipping = updatedItems.length > 0 ? BASE_SHIPPING : 0;
+      const tax = (subtotal * currentCart.taxPercent) / 100;
+      const total = subtotal + shipping + tax;
+
+      return {
+        ...currentCart,
+        items: updatedItems,
+        shipping,
         subtotal,
         tax,
         total,
@@ -115,14 +144,16 @@ export default function App() {
         onAddToCart={handleCartUpdate}
       />
       {showCart && (
-        <ShoppingCart
-          shoppingCart={shoppingCart}
-          onShowCart={handleShowCart}
-          onAddToCart={handleCartUpdate}
-          onRemoveFromCart={handleRemoveFromCart}
-        />
+        <div className="cart-backdrop" onClick={handleShowCart}></div>
       )}
-      <Footer />
+      <ShoppingCart
+        shoppingCart={shoppingCart}
+        onShowCart={handleShowCart}
+        onAddToCart={handleCartUpdate}
+        onRemoveFromCart={handleRemoveFromCart}
+        onDeleteCartItem={handleDeleteCartItem}
+        isOpen={showCart}
+      />
     </div>
   );
 }
@@ -235,14 +266,23 @@ function Product({ product, onAddToCart }) {
         <span className="product-category">{product?.category}</span>
       </div>
       <div className="product-rating">
-        <span className="rating-label">Stars</span>
-        <span className="rating-value">{product?.rating}</span>
+        {Array.from({ length: 5 }, (_, index) => (
+          <span
+            key={index}
+            className={index < product.rating ? "star filled" : "star"}
+          >
+            ★
+          </span>
+        ))}
+        <span className="rating-count">({product.reviews})</span>
       </div>
-      <div className="product-price">{product?.price}</div>
-      <div className="product-actions">
-        <Button onClick={() => onAddToCart(product)}>
-          <BsCart2 /> Add to Cart
-        </Button>
+      <div className="product-footer">
+        <div className="product-price">${product?.price}</div>
+        <div className="product-actions">
+          <Button onClick={() => onAddToCart(product)}>
+            <BsCart2 /> Add to Cart
+          </Button>
+        </div>
       </div>
     </article>
   );
@@ -253,6 +293,8 @@ function ShoppingCart({
   onShowCart,
   onAddToCart,
   onRemoveFromCart,
+  onDeleteCartItem,
+  isOpen,
 }) {
   let cartData = shoppingCart?.items?.slice(0);
   let shoppingCartCount = cartData.reduce(
@@ -260,7 +302,7 @@ function ShoppingCart({
     0,
   );
   return (
-    <aside className="shopping-cart-panel">
+    <aside className={`shopping-cart-panel ${isOpen ? "open" : ""}`}>
       <div className="cart-header">
         <h3>Shopping Cart ({shoppingCartCount})</h3>
         <Button onClick={onShowCart}>X</Button>
@@ -282,6 +324,7 @@ function ShoppingCart({
               item={item}
               onAddToCart={onAddToCart}
               onRemoveFromCart={onRemoveFromCart}
+              onDeleteCartItem={onDeleteCartItem}
             />
           );
         })}
@@ -289,17 +332,37 @@ function ShoppingCart({
       <div className="cart-footer">
         <div className="subtotal">
           <span>Subtotal</span>
-          <span>$0.00</span>
+          <span>${shoppingCart.subtotal.toFixed(2)}</span>
+        </div>
+
+        <div className="subtotal">
+          <span>Shipping</span>
+          <span>${shoppingCart.shipping.toFixed(2)}</span>
+        </div>
+
+        <div className="subtotal">
+          <span>Tax ({shoppingCart.taxPercent}%)</span>
+          <span>${shoppingCart.tax.toFixed(2)}</span>
+        </div>
+
+        <div className="subtotal total">
+          <span>Total</span>
+          <span>${shoppingCart.total.toFixed(2)}</span>
         </div>
         <div className="checkout-actions">
-          <Button>Checkout</Button>
+          <Button>Proceed to Checkout</Button>
         </div>
       </div>
     </aside>
   );
 }
 
-function ShoppingCartItem({ item, onAddToCart, onRemoveFromCart }) {
+function ShoppingCartItem({
+  item,
+  onAddToCart,
+  onRemoveFromCart,
+  onDeleteCartItem,
+}) {
   return (
     <div className="cart-item">
       <img className="cart-item-image" src={item?.image} alt={item?.name} />
@@ -319,14 +382,12 @@ function ShoppingCartItem({ item, onAddToCart, onRemoveFromCart }) {
         </Button>
       </div>
       <div className="cart-item-remove">
-        <Button>
+        <Button
+          onClick={() => onDeleteCartItem({ id: item.productId, ...item })}
+        >
           <BsFillTrash3Fill />
         </Button>
       </div>
     </div>
   );
-}
-
-function Footer() {
-  return <div>Footer </div>;
 }

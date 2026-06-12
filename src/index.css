@@ -205,17 +205,42 @@ body {
   font-size: 13px;
 }
 .product-rating {
-  padding: 0 14px 14px 14px;
-  color: #f0b429;
-  font-weight: 300;
+  padding: 0 14px 14px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
 }
+
+.star {
+  color: #d9d9d9;
+  font-size: 15px;
+}
+
+.star.filled {
+  color: #f4b400;
+}
+
+.rating-count {
+  color: #777;
+  font-size: 13px;
+  margin-left: 4px;
+}
+
 .product-price {
-  padding: 0 14px 14px 14px;
-  font-weight: 300;
+  font-weight: 500;
   color: #0b1220;
+  font-size: 18px;
 }
+
 .product-actions {
-  padding: 0 14px 18px 14px;
+  padding: 0;
+}
+
+.product-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 14px 18px;
   margin-top: auto;
 }
 
@@ -226,14 +251,45 @@ body {
   right: 0;
   top: 0;
   height: 100vh;
-  width: 360px;
+  width: 560px;
+  max-width: 95vw;
   background: #fff;
   box-shadow: -8px 0 30px rgba(11, 18, 32, 0.12);
-  padding: 18px;
+  padding: 1rem 1rem 1rem 1rem;
+
+  transform: translateX(100%);
+  transition: transform 0.35s ease-in-out;
+
   display: flex;
   flex-direction: column;
   z-index: 1200;
 }
+
+.shopping-cart-panel.open {
+  transform: translateX(0);
+}
+
+.cart-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.35);
+  backdrop-filter: blur(2px);
+
+  opacity: 0;
+  animation: fadeIn 0.3s ease forwards;
+
+  z-index: 1100;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
 .cart-header {
   display: flex;
   justify-content: space-between;
@@ -258,11 +314,15 @@ body {
 .cart-items {
   flex: 1;
   overflow-y: auto;
+  min-height: 0;
   padding: 12px 4px;
 }
 .cart-footer {
   border-top: 1px solid #eee;
   padding-top: 12px;
+  background: white;
+  position: sticky;
+  bottom: 0;
 }
 
 /* Cart item
@@ -314,6 +374,35 @@ body {
   padding: 28px;
   text-align: center;
   color: #777;
+}
+
+.cart-footer {
+  border-top: 1px solid #eee;
+  padding-top: 16px;
+  background: #fff;
+}
+
+.subtotal {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 0;
+  font-size: 15px;
+  color: #444;
+}
+
+.subtotal span:last-child {
+  font-weight: 500;
+  color: #111;
+}
+
+.total {
+  margin-top: 8px;
+  padding-top: 12px;
+  border-top: 1px solid #f2f2f2;
+  font-size: 17px;
+  font-weight: 600;
+  color: #111;
 }
 
 /* Responsive tweaks */
