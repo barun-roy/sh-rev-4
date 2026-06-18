@@ -123,6 +123,7 @@ export default function App() {
   );
 
   function handleSearch(e) {
+    // console.log("e", e);
     setSearch(e.target.value);
   }
 
